@@ -1,0 +1,438 @@
+{% extends "base.html" %}
+{% block title %}Yönetici Paneli{% endblock %}
+
+{% block content %}
+<div class="page-header mb-4">
+    <div>
+        <h4><i class="bi bi-shield-fill-check me-2 text-primary"></i>Yönetici Paneli</h4>
+        <p class="text-muted mb-0">Sistem geneli yönetim ve istatistikler</p>
+    </div>
+    <a href="{{ url_for('admin.create_user') }}" class="btn btn-primary btn-sm">
+        <i class="bi bi-person-plus-fill me-1"></i>Yeni Kullanıcı
+    </a>
+</div>
+
+<!-- İstatistik Kartları -->
+<div class="row g-3 mb-4">
+    {% set cards = [
+        ('bi-people-fill','stat-card-blue','Toplam Kullanıcı', stats.total_users),
+        ('bi-person-badge-fill','stat-card-green','Öğrenci', stats.total_students),
+        ('bi-person-workspace','stat-card-orange','Öğretmen', stats.total_teachers),
+        ('bi-book-fill','stat-card-purple','Ders', stats.total_courses),
+        ('bi-file-earmark-check-fill','stat-card-blue','Not Kaydı', stats.total_grades),
+        ('bi-people-fill','stat-card-green','Kulüp', stats.total_clubs),
+        ('bi-envelope-fill','stat-card-orange','Mesaj', stats.total_messages),
+    ] %}
+    {% for icon, cls, label, val in cards %}
+    <div class="col-6 col-md-3">
+        <div class="stat-card {{ cls }}">
+            <div class="stat-icon"><i class="bi {{ icon }}"></i></div>
+            <div class="stat-info">
+                <div class="stat-value">{{ val }}</div>
+                <div class="stat-label">{{ label }}</div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Hızlı Erişim -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <a href="{{ url_for('admin.user_list') }}" class="card text-decoration-none h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                <div class="stat-icon" style="background:#eff6ff;color:#3b82f6;border-radius:.75rem;width:48px;height:48px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;">
+                    <i class="bi bi-people-fill"></i>
+                </div>
+                <div>
+                    <div class="fw-bold">Kullanıcı Yönetimi</div>
+                    <div class="text-muted small">Tüm kullanıcıları görüntüle, aktif/pasif et</div>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-4">
+        <a href="{{ url_for('admin.login_logs') }}" class="card text-decoration-none h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                <div class="stat-icon" style="background:#f0fdf4;color:#10b981;border-radius:.75rem;width:48px;height:48px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;">
+                    <i class="bi bi-journal-text"></i>
+                </div>
+                <div>
+                    <div class="fw-bold">Giriş Kayıtları</div>
+                    <div class="text-muted small">Son giriş denemelerini izle</div>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-4">
+        <a href="{{ url_for('admin.create_user') }}" class="card text-decoration-none h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                <div class="stat-icon" style="background:#fff7ed;color:#f59e0b;border-radius:.75rem;width:48px;height:48px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;">
+                    <i class="bi bi-person-plus-fill"></i>
+                </div>
+                <div>
+                    <div class="fw-bold">Yeni Kullanıcı</div>
+                    <div class="text-muted small">Öğrenci, öğretmen veya yönetici ekle</div>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-4">
+        <a href="{{ url_for('admin.admin_performances') }}" class="card text-decoration-none h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                <div class="stat-icon" style="background:#f5f3ff;color:#8b5cf6;border-radius:.75rem;width:48px;height:48px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;">
+                    <i class="bi bi-graph-up-arrow"></i>
+                </div>
+                <div>
+                    <div class="fw-bold">Öğrenci Performansları</div>
+                    <div class="text-muted small">Not, risk ve devamsızlık analizini gör</div>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-4">
+        <a href="{{ url_for('admin.system_analysis') }}" class="card text-decoration-none h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                <div class="stat-icon" style="background:#ecfdf5;color:#10b981;border-radius:.75rem;width:48px;height:48px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;">
+                    <i class="bi bi-cpu-fill"></i>
+                </div>
+                <div>
+                    <div class="fw-bold">Sistem Analizi</div>
+                    <div class="text-muted small">Genel istatistik ve kapsam raporları</div>
+                </div>
+            </div>
+        </a>
+    </div>
+</div>
+
+<!-- Onay Bekleyenler -->
+{% if pending_users %}
+<div class="card mb-4 border-warning">
+    <div class="card-header bg-warning-subtle d-flex align-items-center justify-content-between">
+        <h6 class="mb-0"><i class="bi bi-hourglass-split me-2 text-warning"></i>Onay Bekleyen Kullanıcılar
+            <span class="badge bg-warning text-dark ms-2">{{ pending_users|length }}</span>
+        </h6>
+        <a href="{{ url_for('admin.user_list', status='pending') }}" class="btn btn-sm btn-warning">Tümünü Gör</a>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Ad Soyad</th>
+                        <th>Kullanıcı Adı</th>
+                        <th>Rol</th>
+                        <th>Kayıt Tarihi</th>
+                        <th class="text-end">İşlem</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for pu in pending_users %}
+                    <tr>
+                        <td class="fw-semibold">{{ pu.full_name }}</td>
+                        <td class="text-muted small">{{ pu.username }}</td>
+                        <td>
+                            <span class="badge {% if pu.role == 'teacher' %}bg-primary-subtle text-primary{% else %}bg-success-subtle text-success{% endif %}">
+                                {{ 'Öğretmen' if pu.role == 'teacher' else 'Öğrenci' }}
+                            </span>
+                        </td>
+                        <td class="text-muted small">{{ pu.created_at | fmt_date }}</td>
+                        <td class="text-end">
+                            <form method="POST" action="{{ url_for('admin.approve_user', user_id=pu.id) }}" style="display:inline">
+                                <button class="btn btn-sm btn-success me-1"><i class="bi bi-check-lg"></i> Onayla</button>
+                            </form>
+                            <form method="POST" action="{{ url_for('admin.reject_user', user_id=pu.id) }}" style="display:inline">
+                                <button class="btn btn-sm btn-outline-danger"><i class="bi bi-x-lg"></i> Reddet</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Öğretmen İzin Talepleri + Devamsızlık -->
+<div class="row g-3 mb-4">
+
+    <!-- Öğretmen İzin Talepleri -->
+    <div class="col-lg-6">
+        <div class="card h-100 {% if pending_leaves_count %}border-warning{% endif %}">
+            <div class="card-header d-flex align-items-center justify-content-between">
+                <h6 class="mb-0">
+                    <i class="bi bi-calendar2-x-fill me-2 text-warning"></i>Öğretmen İzin Talepleri
+                    {% if pending_leaves_count %}
+                    <span class="badge bg-warning text-dark ms-1">{{ pending_leaves_count }} bekliyor</span>
+                    {% endif %}
+                </h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0" style="font-size:.85rem;">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Ad Soyad</th>
+                                <th>Rol</th>
+                                <th>Tür</th>
+                                <th>Tarih</th>
+                                <th>Durum</th>
+                                <th class="text-end">İşlem</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for l in all_leaves %}
+                            {% set col = l._col %}
+                            <tr>
+                                <td class="fw-semibold">{{ l.teacher_name or l.student_name or '—' }}</td>
+                                <td>
+                                    {% if l.role == 'teacher' %}
+                                    <span class="badge bg-primary-subtle text-primary">Öğretmen</span>
+                                    {% else %}
+                                    <span class="badge bg-success-subtle text-success">Öğrenci</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-muted">{{ l.leave_type }}</td>
+                                <td class="text-muted" style="white-space:nowrap;">{{ l.start_date }} – {{ l.end_date }}</td>
+                                <td>
+                                    {% if l.status == 'approved' %}
+                                    <span class="badge bg-success-subtle text-success">Onaylandı</span>
+                                    {% elif l.status == 'rejected' %}
+                                    <span class="badge bg-danger-subtle text-danger">Reddedildi</span>
+                                    {% else %}
+                                    <span class="badge bg-warning-subtle text-warning">Beklemede</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end">
+                                    {% if l.status == 'pending' %}
+                                    <form method="POST" action="{{ url_for('admin.approve_leave', col=col, leave_id=l._id) }}" style="display:inline;">
+                                        <button class="btn btn-sm btn-success py-0 px-2" title="Onayla">
+                                            <i class="bi bi-check-lg"></i>
+                                        </button>
+                                    </form>
+                                    <form method="POST" action="{{ url_for('admin.reject_leave', col=col, leave_id=l._id) }}" style="display:inline;">
+                                        <button class="btn btn-sm btn-outline-danger py-0 px-2" title="Reddet">
+                                            <i class="bi bi-x-lg"></i>
+                                        </button>
+                                    </form>
+                                    {% else %}
+                                    <span class="text-muted small">—</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="6" class="text-center text-muted py-4">
+                                <i class="bi bi-inbox opacity-25 d-block mb-1" style="font-size:1.5rem;"></i>
+                                İzin / devamsızlık talebi yok.
+                            </td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Yüksek Devamsızlıklı Öğrenciler -->
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header d-flex align-items-center justify-content-between">
+                <h6 class="mb-0">
+                    <i class="bi bi-exclamation-triangle-fill me-2 text-danger"></i>Yüksek Devamsızlıklı Öğrenciler
+                </h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0" style="font-size:.85rem;">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Öğrenci</th>
+                                <th>No</th>
+                                <th>Sınıf</th>
+                                <th class="text-center">Devamsız</th>
+                                <th class="text-center">Geç</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for s in absent_students %}
+                            <tr>
+                                <td class="fw-semibold">{{ s.student_name }}</td>
+                                <td class="text-muted small">{{ s.student_number or '—' }}</td>
+                                <td class="text-muted small">{{ s.class_name or '—' }}</td>
+                                <td class="text-center">
+                                    <span class="badge {% if s.absent_count >= 10 %}bg-danger{% elif s.absent_count >= 5 %}bg-warning text-dark{% else %}bg-secondary{% endif %}">
+                                        {{ s.absent_count }} gün
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    {% if s.late_count %}
+                                    <span class="badge bg-info-subtle text-info">{{ s.late_count }} kez</span>
+                                    {% else %}—{% endif %}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="5" class="text-center text-muted py-4">
+                                <i class="bi bi-check-circle opacity-25 d-block mb-1" style="font-size:1.5rem;"></i>
+                                Devamsızlık kaydı yok.
+                            </td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Aktiviteler -->
+<div class="card mb-4">
+    <div class="card-header">
+        <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-activity text-primary"></i>
+            <h6 class="mb-0">Sistem Geneli Aktiviteler</h6>
+            <span class="badge bg-primary-subtle text-primary ms-1" style="font-size:.68rem;">{{ activity_stats.total }} kayıt</span>
+        </div>
+        <a href="{{ url_for('activities.manage_activities') }}" class="btn btn-xs btn-outline-primary" style="font-size:.75rem;padding:.2rem .6rem;">
+            Yönet <i class="bi bi-arrow-right"></i>
+        </a>
+    </div>
+
+    <!-- İstatistik bant -->
+    <div class="d-flex gap-0 border-bottom" style="background:#f8fafc;">
+        <div class="flex-fill text-center py-2 border-end">
+            <div class="fw-bold text-primary" style="font-size:1.15rem;line-height:1.1;">{{ activity_stats.total }}</div>
+            <div style="font-size:.65rem;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:.04em;">Toplam</div>
+        </div>
+        <div class="flex-fill text-center py-2 border-end">
+            <div class="fw-bold text-success" style="font-size:1.15rem;line-height:1.1;">{{ activity_stats.active }}</div>
+            <div style="font-size:.65rem;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:.04em;">Aktif</div>
+        </div>
+        <div class="flex-fill text-center py-2 border-end">
+            <div class="fw-bold text-warning" style="font-size:1.15rem;line-height:1.1;">{{ activity_stats.weekly_hours }}</div>
+            <div style="font-size:.65rem;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:.04em;">Saat/Hafta</div>
+        </div>
+        {% set type_labels = {'club':'Kulüp','sport':'Spor','art':'Sanat','science':'Bilim','other':'Diğer'} %}
+        {% set type_colors = {'club':'#2563eb','sport':'#059669','art':'#d97706','science':'#7c3aed','other':'#64748b'} %}
+        {% for ttype, tcnt in activity_stats.type_counts.items() %}
+        <div class="flex-fill text-center py-2 {% if not loop.last %}border-end{% endif %}">
+            <div class="fw-bold" style="font-size:1.15rem;line-height:1.1;color:{{ type_colors.get(ttype,'#64748b') }};">{{ tcnt }}</div>
+            <div style="font-size:.65rem;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:.04em;">{{ type_labels.get(ttype, ttype) }}</div>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% if recent_activities %}
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" style="font-size:.83rem;">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-3" style="font-size:.72rem;">Öğrenci</th>
+                        <th style="font-size:.72rem;">Aktivite</th>
+                        <th class="d-none d-md-table-cell" style="font-size:.72rem;">Tür</th>
+                        <th class="d-none d-md-table-cell" style="font-size:.72rem;">Rol</th>
+                        <th class="text-center d-none d-md-table-cell" style="font-size:.72rem;">Saat/Hafta</th>
+                        <th class="text-center" style="font-size:.72rem;">Durum</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for a in recent_activities %}
+                    <tr>
+                        <td class="ps-3">
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="rounded-circle d-flex align-items-center justify-content-center text-white fw-bold"
+                                     style="width:28px;height:28px;font-size:.7rem;background:linear-gradient(135deg,#4361ee,#6366f1);flex-shrink:0;">
+                                    {{ a.student_doc.full_name[0] if a.student_doc and a.student_doc.full_name else '?' }}
+                                </div>
+                                <span class="fw-semibold text-truncate" style="max-width:120px;">
+                                    {{ a.student_doc.full_name if a.student_doc else '—' }}
+                                </span>
+                            </div>
+                        </td>
+                        <td class="fw-semibold">{{ a.activity_name }}</td>
+                        <td class="d-none d-md-table-cell">
+                            <span class="badge rounded-pill"
+                                  style="font-size:.65rem;
+                                  {% if a.activity_type == 'sport' %}background:#d1fae5;color:#065f46;
+                                  {% elif a.activity_type == 'art' %}background:#fef3c7;color:#92400e;
+                                  {% elif a.activity_type == 'science' %}background:#ede9fe;color:#5b21b6;
+                                  {% elif a.activity_type == 'club' %}background:#dbeafe;color:#1e40af;
+                                  {% else %}background:#f1f5f9;color:#475569;{% endif %}">
+                                {% if a.activity_type == 'sport' %}<i class="bi bi-bicycle me-1"></i>Spor
+                                {% elif a.activity_type == 'art' %}<i class="bi bi-palette me-1"></i>Sanat
+                                {% elif a.activity_type == 'science' %}<i class="bi bi-lightbulb me-1"></i>Bilim
+                                {% elif a.activity_type == 'club' %}<i class="bi bi-people me-1"></i>Kulüp
+                                {% else %}<i class="bi bi-star me-1"></i>Diğer{% endif %}
+                            </span>
+                        </td>
+                        <td class="text-muted d-none d-md-table-cell">{{ a.role }}</td>
+                        <td class="text-center fw-bold text-primary d-none d-md-table-cell">{{ a.weekly_hours }}</td>
+                        <td class="text-center">
+                            {% if a.is_active %}
+                            <span class="badge bg-success-subtle text-success" style="font-size:.65rem;">Aktif</span>
+                            {% else %}
+                            <span class="badge bg-secondary-subtle text-secondary" style="font-size:.65rem;">Pasif</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% else %}
+    <div class="card-body">
+        <div class="empty-state py-4">
+            <i class="bi bi-activity" style="font-size:2.5rem;opacity:.25;"></i>
+            <p class="mt-2 mb-0 fw-semibold text-muted" style="font-size:.9rem;">Henüz aktivite kaydı bulunmuyor</p>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Son Kayıtlar -->
+<div class="card">
+    <div class="card-header">
+        <h6><i class="bi bi-clock-history me-2 text-primary"></i>Son Kayıt Olan Kullanıcılar</h6>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Ad Soyad</th>
+                        <th>Kullanıcı Adı</th>
+                        <th>E-posta</th>
+                        <th>Rol</th>
+                        <th>Durum</th>
+                        <th>Kayıt Tarihi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in recent_users %}
+                    <tr>
+                        <td class="fw-semibold">{{ u.full_name }}</td>
+                        <td class="text-muted small">{{ u.username }}</td>
+                        <td class="text-muted small">{{ u.email }}</td>
+                        <td>
+                            <span class="badge {% if u.role == 'admin' %}bg-danger-subtle text-danger{% elif u.role == 'teacher' %}bg-primary-subtle text-primary{% else %}bg-success-subtle text-success{% endif %}">
+                                {{ 'Yönetici' if u.role == 'admin' else ('Öğretmen' if u.role == 'teacher' else 'Öğrenci') }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge {% if u.is_active %}bg-success-subtle text-success{% else %}bg-secondary bg-opacity-10 text-secondary{% endif %}">
+                                {{ 'Aktif' if u.is_active else 'Pasif' }}
+                            </span>
+                        </td>
+                        <td class="text-muted small">{{ u.created_at | fmt_date }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="6" class="text-center text-muted py-4">Kullanıcı bulunamadı.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

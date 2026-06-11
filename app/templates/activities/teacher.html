@@ -1,0 +1,266 @@
+{% extends "base.html" %}
+{% block title %}Aktivite Yönetimi{% endblock %}
+
+{% block content %}
+
+<!-- ── Hero Banner ─────────────────────────────────────────── -->
+<div class="act-hero mb-4">
+    <div class="act-hero-deco"></div>
+    <div class="act-hero-content">
+        <div class="act-hero-icon"><i class="bi bi-activity"></i></div>
+        <div>
+            <h4 class="mb-1">Aktivite Yönetimi</h4>
+            <p class="mb-0 opacity-75" style="font-size:.88rem;">Öğrenci aktivitelerini görüntüleyin ve yeni aktivite ekleyin</p>
+        </div>
+        <div class="d-flex gap-3 ms-auto flex-wrap align-items-center">
+            <div class="act-hero-stat">
+                <div class="act-hero-stat-val">{{ total_count }}</div>
+                <div class="act-hero-stat-lbl">Toplam</div>
+            </div>
+            <div class="act-hero-stat">
+                <div class="act-hero-stat-val">{{ active_count }}</div>
+                <div class="act-hero-stat-lbl">Aktif</div>
+            </div>
+            <button class="lv-hero-btn" data-bs-toggle="modal" data-bs-target="#addActivityModal">
+                <i class="bi bi-plus-lg me-2"></i>Yeni Aktivite Ekle
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ── Stat Kartları ──────────────────────────────────────── -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="stat-card stat-card-blue">
+            <div class="stat-icon"><i class="bi bi-collection-fill"></i></div>
+            <div class="stat-info">
+                <div class="stat-value">{{ total_count }}</div>
+                <div class="stat-label">Toplam Aktivite</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card stat-card-green">
+            <div class="stat-icon"><i class="bi bi-check-circle-fill"></i></div>
+            <div class="stat-info">
+                <div class="stat-value">{{ active_count }}</div>
+                <div class="stat-label">Aktif Aktivite</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card stat-card-purple">
+            <div class="stat-icon"><i class="bi bi-clock-fill"></i></div>
+            <div class="stat-info">
+                <div class="stat-value">{{ total_hours }}<small style="font-size:.6em;font-weight:500;">s</small></div>
+                <div class="stat-label">Toplam Haftalık Saat</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card stat-card-blue">
+            <div class="stat-icon"><i class="bi bi-people-fill"></i></div>
+            <div class="stat-info">
+                <div class="stat-value">{{ students | length }}</div>
+                <div class="stat-label">Öğrenci Sayısı</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ── Sınıf Filtresi ─────────────────────────────────────── -->
+{% if class_names | length > 1 %}
+<div class="d-flex align-items-center gap-2 flex-wrap mb-4">
+    <span class="text-muted small me-1"><i class="bi bi-building me-1"></i>Sınıf:</span>
+    {% for cn in class_names %}
+    <a href="{{ url_for('activities.manage_activities', class_name=cn) }}"
+       class="btn btn-sm {% if cn == selected_class %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+        {{ cn }}
+    </a>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- ── Aktivite Tablosu ───────────────────────────────────── -->
+<div class="card">
+    <div class="card-header">
+        <h6><i class="bi bi-table me-2 text-primary"></i>
+            {% if selected_class %}{{ selected_class }} — {% endif %}Aktivite Listesi
+        </h6>
+        <span class="badge bg-primary-subtle text-primary">{{ activities | length }} kayıt</span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-3">Öğrenci</th>
+                        <th>Aktivite</th>
+                        <th class="d-none d-md-table-cell">Tür</th>
+                        <th class="d-none d-md-table-cell">Rol</th>
+                        <th class="text-center d-none d-md-table-cell">Saat/Hafta</th>
+                        <th class="text-center">Durum</th>
+                        <th class="text-center pe-3">İşlem</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for a in activities %}
+                    <tr>
+                        <td class="ps-3">
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="avatar-sm" style="width:30px;height:30px;font-size:.75rem;background:linear-gradient(135deg,#4361ee,#6366f1);">
+                                    {{ a.student_doc.full_name[0] if a.student_doc and a.student_doc.full_name else '?' }}
+                                </div>
+                                <div class="fw-semibold small">{{ a.student_doc.full_name if a.student_doc else '—' }}</div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="fw-semibold small">{{ a.activity_name }}</div>
+                            {% if a.notes %}
+                            <div class="text-muted" style="font-size:.68rem;">{{ a.notes | truncate(50) }}</div>
+                            {% endif %}
+                        </td>
+                        <td class="d-none d-md-table-cell">
+                            <span class="badge
+                                {% if a.activity_type == 'sport' %}bg-success-subtle text-success
+                                {% elif a.activity_type == 'art' %}bg-warning-subtle text-warning
+                                {% elif a.activity_type == 'science' %}bg-purple-subtle text-purple
+                                {% elif a.activity_type == 'club' %}bg-primary-subtle text-primary
+                                {% else %}bg-secondary-subtle text-secondary{% endif %}">
+                                {% if a.activity_type == 'sport' %}<i class="bi bi-bicycle me-1"></i>Spor
+                                {% elif a.activity_type == 'art' %}<i class="bi bi-palette me-1"></i>Sanat
+                                {% elif a.activity_type == 'science' %}<i class="bi bi-lightbulb me-1"></i>Bilim
+                                {% elif a.activity_type == 'club' %}<i class="bi bi-people me-1"></i>Kulüp
+                                {% else %}<i class="bi bi-star me-1"></i>Diğer{% endif %}
+                            </span>
+                        </td>
+                        <td class="d-none d-md-table-cell text-muted small">{{ a.role }}</td>
+                        <td class="text-center d-none d-md-table-cell">
+                            <span class="fw-bold text-primary">{{ a.weekly_hours }}</span>
+                        </td>
+                        <td class="text-center">
+                            {% if a.is_active %}
+                            <span class="badge bg-success-subtle text-success">Aktif</span>
+                            {% else %}
+                            <span class="badge bg-secondary-subtle text-secondary">Pasif</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-center pe-3">
+                            <form method="POST"
+                                  action="{{ url_for('activities.delete_activity', activity_id=a.id) }}"
+                                  onsubmit="return confirm('Bu aktiviteyi silmek istediğinizden emin misiniz?')">
+                                <input type="hidden" name="class_name" value="{{ selected_class }}">
+                                <button type="submit" class="btn btn-sm btn-outline-danger" style="padding:.2rem .55rem;">
+                                    <i class="bi bi-trash3"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center py-5 text-muted">
+                            <i class="bi bi-activity d-block fs-2 mb-2 opacity-25"></i>
+                            Henüz aktivite kaydı bulunmuyor.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- ── Yeni Aktivite Modal ────────────────────────────────── -->
+<div class="modal fade" id="addActivityModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="bi bi-plus-circle-fill me-2 text-primary"></i>Yeni Aktivite Ekle
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('activities.add_activity') }}">
+                <input type="hidden" name="class_name" value="{{ selected_class }}">
+                <div class="modal-body">
+
+                    <!-- Öğrenci Seç -->
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Öğrenci <span class="text-danger">*</span></label>
+                        <select name="student_id" class="form-select" required>
+                            <option value="">— Öğrenci Seçin —</option>
+                            {% for s in students %}
+                            <option value="{{ s.id }}">{{ s.full_name }}
+                                {% if s.student_number %}({{ s.student_number }}){% endif %}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <!-- Aktivite Adı -->
+                        <div class="col-md-8">
+                            <label class="form-label fw-semibold">Aktivite Adı <span class="text-danger">*</span></label>
+                            <input type="text" name="activity_name" class="form-control"
+                                   placeholder="örn. Robotik Kulübü, Yüzme Takımı…" required>
+                        </div>
+                        <!-- Tür -->
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Aktivite Türü</label>
+                            <select name="activity_type" class="form-select">
+                                <option value="club">Kulüp</option>
+                                <option value="sport">Spor</option>
+                                <option value="art">Sanat</option>
+                                <option value="science">Bilim</option>
+                                <option value="other">Diğer</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <!-- Rol -->
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Öğrencinin Rolü</label>
+                            <input type="text" name="role" class="form-control"
+                                   placeholder="örn. Üye, Başkan…" value="Üye">
+                        </div>
+                        <!-- Haftalık Saat -->
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Haftalık Saat</label>
+                            <input type="number" name="weekly_hours" class="form-control"
+                                   min="0" max="40" step="0.5" value="2">
+                        </div>
+                        <!-- Başlangıç Tarihi -->
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Başlangıç Tarihi</label>
+                            <input type="date" name="start_date" class="form-control">
+                        </div>
+                    </div>
+
+                    <!-- Not -->
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Açıklama / Not</label>
+                        <textarea name="notes" class="form-control" rows="2"
+                                  placeholder="Aktivite hakkında kısa not…"></textarea>
+                    </div>
+
+                    <!-- Durum -->
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" name="is_active"
+                               value="1" id="isActiveSwitch" checked>
+                        <label class="form-check-label fw-semibold" for="isActiveSwitch">Aktif</label>
+                    </div>
+
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-plus-lg me-1"></i>Aktivite Ekle
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,402 @@
+{% extends "base.html" %}
+{% block title %}Öğrenci Paneli{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h4><i class="bi bi-speedometer2 me-2 text-primary"></i>Öğrenci Paneli</h4>
+        <p class="text-muted mb-0">
+            {{ student.class_name }} ·
+            <code>{{ student.student_number }}</code>
+            {% if student.performance_label %}
+            · <span class="badge
+                {% if student.performance_label == 'Üstün Başarılı' %}bg-success
+                {% elif student.performance_label == 'Ortalamanın Üstünde' %}bg-primary
+                {% elif student.performance_label == 'Geliştirilmeli' %}bg-warning text-dark
+                {% elif student.performance_label == 'Sınırda' %}bg-orange text-dark
+                {% else %}bg-danger{% endif %}">{{ student.performance_label }}</span>
+            {% endif %}
+        </p>
+    </div>
+    {% if nav_student_id %}
+    <button class="btn btn-sm btn-primary" onclick="generateRecs('{{ nav_student_id }}')">
+        <i class="bi bi-lightning-fill me-1"></i>Öneri Üret
+    </button>
+    {% endif %}
+</div>
+
+<!-- Stat Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3">
+        <div class="stat-card stat-card-blue">
+            <div class="stat-icon"><i class="bi bi-graph-up-arrow"></i></div>
+            <div class="stat-info">
+                <div class="stat-value">{{ dashboard.overall_average }}</div>
+                <div class="stat-label">Genel Ortalama</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="stat-card {% if dashboard.failing_courses_count > 0 %}stat-card-red{% else %}stat-card-green{% endif %}">
+            <div class="stat-icon"><i class="bi bi-{% if dashboard.failing_courses_count > 0 %}x-circle-fill{% else %}check-circle-fill{% endif %}"></i></div>
+            <div class="stat-info">
+                <div class="stat-value">{{ dashboard.failing_courses_count }}</div>
+                <div class="stat-label">Başarısız Ders</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="stat-card {% if dashboard.absence_rate > 20 %}stat-card-red{% elif dashboard.absence_rate > 10 %}stat-card-orange{% else %}stat-card-green{% endif %}">
+            <div class="stat-icon"><i class="bi bi-calendar-x-fill"></i></div>
+            <div class="stat-info">
+                <div class="stat-value">%{{ dashboard.absence_rate }}</div>
+                <div class="stat-label">Devamsızlık Oranı</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="stat-card stat-card-purple">
+            <div class="stat-icon"><i class="bi bi-trophy-fill"></i></div>
+            <div class="stat-info">
+                <div class="stat-value">{{ dashboard.active_activities }}</div>
+                <div class="stat-label">Aktif Aktivite</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Grafikler -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-7">
+        <div class="card chart-card h-100">
+            <div class="card-header">
+                <h6><i class="bi bi-bar-chart-fill me-2 text-primary"></i>Ders Notlarım</h6>
+                <span class="badge bg-primary-subtle text-primary">{{ dashboard.total_courses }} ders</span>
+            </div>
+            <div class="card-body">
+                <canvas id="gradeChart" height="130"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="row g-3">
+            <!-- Devamsızlık kartı -->
+            <div class="col-12">
+                <div class="card chart-card">
+                    <div class="card-header">
+                        <h6><i class="bi bi-calendar-check-fill me-2 text-warning"></i>Devamsızlık Durumu</h6>
+                        {% if dashboard.absence_rate > 20 %}
+                        <span class="badge bg-danger">Kritik</span>
+                        {% elif dashboard.absence_rate > 10 %}
+                        <span class="badge bg-warning text-dark">Dikkat</span>
+                        {% else %}
+                        <span class="badge bg-success">İyi</span>
+                        {% endif %}
+                    </div>
+                    <div class="card-body" style="padding:1rem!important;">
+                        <!-- Doughnut ortalanmış -->
+                        <div class="d-flex justify-content-center mb-3">
+                            <div style="position:relative;width:120px;height:120px;">
+                                <canvas id="absenceChart" width="120" height="120"></canvas>
+                                <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;">
+                                    <span style="font-size:1.4rem;font-weight:800;line-height:1.1;color:{% if dashboard.absence_rate > 20 %}#ef4444{% elif dashboard.absence_rate > 10 %}#f59e0b{% else %}#10b981{% endif %};">%{{ dashboard.absence_rate }}</span>
+                                    <span style="font-size:.58rem;color:#94a3b8;font-weight:600;text-transform:uppercase;letter-spacing:.05em;">devamsız</span>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Stat pilleri -->
+                        <div class="d-flex gap-2 mb-3">
+                            <div class="flex-fill text-center py-2 px-1 rounded-2" style="background:#f0fdf4;">
+                                <div class="fw-bold text-success" style="font-size:1.05rem;">%{{ 100 - dashboard.absence_rate }}</div>
+                                <div style="font-size:.62rem;color:#6b7280;font-weight:600;text-transform:uppercase;letter-spacing:.04em;">Devam</div>
+                            </div>
+                            <div class="flex-fill text-center py-2 px-1 rounded-2" style="background:{% if dashboard.absence_rate > 20 %}#fef2f2{% elif dashboard.absence_rate > 10 %}#fefce8{% else %}#f8fafc{% endif %};">
+                                <div class="fw-bold {% if dashboard.absence_rate > 20 %}text-danger{% elif dashboard.absence_rate > 10 %}text-warning{% else %}text-secondary{% endif %}" style="font-size:1.05rem;">%{{ dashboard.absence_rate }}</div>
+                                <div style="font-size:.62rem;color:#6b7280;font-weight:600;text-transform:uppercase;letter-spacing:.04em;">Devamsız</div>
+                            </div>
+                        </div>
+                        <!-- Birleşik progress bar -->
+                        <div class="progress" style="height:8px;border-radius:6px;overflow:hidden;">
+                            <div class="progress-bar bg-success" style="width:{{ 100 - dashboard.absence_rate }}%;transition:width .6s ease;"></div>
+                            <div class="progress-bar {% if dashboard.absence_rate > 20 %}bg-danger{% elif dashboard.absence_rate > 10 %}bg-warning{% else %}bg-light{% endif %}" style="width:{{ dashboard.absence_rate }}%;transition:width .6s ease;"></div>
+                        </div>
+                        {% if dashboard.absence_rate > 20 %}
+                        <div class="mt-2 p-2 rounded-2 d-flex align-items-center gap-2" style="background:#fee2e2;font-size:.72rem;color:#991b1b;">
+                            <i class="bi bi-exclamation-triangle-fill flex-shrink-0"></i>%20 sınırı aşıldı!
+                        </div>
+                        {% elif dashboard.absence_rate > 10 %}
+                        <div class="mt-2 p-2 rounded-2 d-flex align-items-center gap-2" style="background:#fef9c3;font-size:.72rem;color:#92400e;">
+                            <i class="bi bi-exclamation-circle flex-shrink-0"></i>Devamsızlık yüksek.
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            <!-- Radar kartı -->
+            <div class="col-12">
+                <div class="card chart-card">
+                    <div class="card-header">
+                        <h6><i class="bi bi-radar me-2 text-success"></i>Performans Profili</h6>
+                    </div>
+                    <div class="card-body d-flex align-items-center justify-content-center" style="padding:.75rem!important">
+                        <canvas id="radarChart" style="max-height:160px;max-width:100%;"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Öneriler + Aktiviteler -->
+<div class="row g-3 mb-3">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h6><i class="bi bi-lightbulb-fill me-2 text-warning"></i>Sistem Önerileri</h6>
+                {% if nav_student_id %}
+                <a href="{{ url_for('analytics.get_recommendations', student_id=nav_student_id) }}" class="btn btn-xs btn-outline-primary" style="font-size:.75rem;padding:.2rem .6rem;">
+                    Tümü <i class="bi bi-arrow-right"></i>
+                </a>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                {% if dashboard.recent_recommendations %}
+                    {% set recs = dashboard.recent_recommendations[0].recommendations if dashboard.recent_recommendations[0].recommendations is defined else dashboard.recent_recommendations %}
+                    <div class="row g-2">
+                    {% for rec in recs[:4] %}
+                    <div class="col-md-6">
+                    <div class="rec-item rec-{{ rec.priority }}">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="rec-title">{{ rec.title }}</div>
+                            <span class="badge {% if rec.priority == 'high' %}bg-danger{% elif rec.priority == 'medium' %}bg-warning text-dark{% else %}bg-success{% endif %}" style="font-size:.65rem;">
+                                {{ rec.priority | upper }}
+                            </span>
+                        </div>
+                        <div class="rec-message">{{ rec.message }}</div>
+                        {% if rec.action %}<div class="rec-action"><i class="bi bi-arrow-right-circle me-1"></i>{{ rec.action }}</div>{% endif %}
+                    </div>
+                    </div>
+                    {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="empty-state py-3">
+                        <i class="bi bi-lightbulb"></i>
+                        <p>Henüz öneri üretilmedi.<br>
+                        {% if nav_student_id %}<button class="btn btn-sm btn-primary mt-2" onclick="generateRecs('{{ nav_student_id }}')">Öneri Üret</button>{% endif %}
+                        </p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Aktivitelerim -->
+{% set acts = dashboard.activities %}
+{% set active_acts = acts | selectattr('is_active') | list %}
+{% set total_hours = namespace(val=0) %}
+{% for a in active_acts %}{% set total_hours.val = total_hours.val + (a.weekly_hours | float) %}{% endfor %}
+
+<div class="card mb-3">
+    <div class="card-header">
+        <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-activity text-primary"></i>
+            <h6 class="mb-0">Aktivitelerim</h6>
+            {% if acts %}
+            <span class="badge bg-primary-subtle text-primary ms-1" style="font-size:.68rem;">{{ acts | length }} toplam</span>
+            {% endif %}
+        </div>
+        <a href="{{ url_for('activities.student_activities') }}" class="btn btn-xs btn-outline-primary" style="font-size:.75rem;padding:.2rem .6rem;">
+            Tümünü Gör <i class="bi bi-arrow-right"></i>
+        </a>
+    </div>
+
+    {% if acts %}
+    <!-- Mini istatistik bant -->
+    <div class="d-flex gap-0 border-bottom" style="background:#f8fafc;">
+        <div class="flex-fill text-center py-2 border-end">
+            <div class="fw-bold text-primary" style="font-size:1.1rem;line-height:1.1;">{{ active_acts | length }}</div>
+            <div style="font-size:.65rem;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:.04em;">Aktif</div>
+        </div>
+        <div class="flex-fill text-center py-2 border-end">
+            <div class="fw-bold text-success" style="font-size:1.1rem;line-height:1.1;">{{ total_hours.val | round(1) }}</div>
+            <div style="font-size:.65rem;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:.04em;">Saat/Hafta</div>
+        </div>
+        <div class="flex-fill text-center py-2">
+            <div class="fw-bold text-purple" style="font-size:1.1rem;line-height:1.1;color:#7c3aed;">{{ acts | length }}</div>
+            <div style="font-size:.65rem;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:.04em;">Toplam</div>
+        </div>
+    </div>
+
+    <div class="card-body p-0">
+        <div class="row g-0">
+            {% for act in acts %}
+            <div class="col-12 col-md-6 {% if not loop.last %}border-bottom{% elif acts|length is odd and loop.index == acts|length %}border-bottom-0{% endif %}">
+                <div class="d-flex align-items-center gap-3 px-3 py-3 {% if not loop.last and loop.index % 2 == 1 and not loop.last %}border-md-end{% endif %}">
+                    <!-- Tür ikonu -->
+                    <div class="flex-shrink-0 rounded-3 d-flex align-items-center justify-content-center"
+                         style="width:42px;height:42px;font-size:1.1rem;
+                         {% if act.activity_type == 'sport' %}background:#d1fae5;color:#059669;
+                         {% elif act.activity_type == 'art' %}background:#fef3c7;color:#d97706;
+                         {% elif act.activity_type == 'science' %}background:#ede9fe;color:#7c3aed;
+                         {% elif act.activity_type == 'club' %}background:#dbeafe;color:#2563eb;
+                         {% else %}background:#f1f5f9;color:#64748b;{% endif %}">
+                        {% if act.activity_type == 'sport' %}<i class="bi bi-bicycle"></i>
+                        {% elif act.activity_type == 'art' %}<i class="bi bi-palette-fill"></i>
+                        {% elif act.activity_type == 'science' %}<i class="bi bi-lightbulb-fill"></i>
+                        {% elif act.activity_type == 'club' %}<i class="bi bi-people-fill"></i>
+                        {% else %}<i class="bi bi-star-fill"></i>{% endif %}
+                    </div>
+                    <!-- Bilgi -->
+                    <div class="flex-grow-1 min-w-0">
+                        <div class="fw-semibold text-truncate" style="font-size:.88rem;">{{ act.activity_name }}</div>
+                        <div class="d-flex align-items-center gap-2 mt-1 flex-wrap">
+                            <span class="badge rounded-pill"
+                                  style="font-size:.62rem;font-weight:600;
+                                  {% if act.activity_type == 'sport' %}background:#d1fae5;color:#065f46;
+                                  {% elif act.activity_type == 'art' %}background:#fef3c7;color:#92400e;
+                                  {% elif act.activity_type == 'science' %}background:#ede9fe;color:#5b21b6;
+                                  {% elif act.activity_type == 'club' %}background:#dbeafe;color:#1e40af;
+                                  {% else %}background:#f1f5f9;color:#475569;{% endif %}">
+                                {% if act.activity_type == 'sport' %}Spor
+                                {% elif act.activity_type == 'art' %}Sanat
+                                {% elif act.activity_type == 'science' %}Bilim
+                                {% elif act.activity_type == 'club' %}Kulüp
+                                {% else %}Diğer{% endif %}
+                            </span>
+                            <span class="text-muted" style="font-size:.7rem;">{{ act.role }}</span>
+                            <span class="text-muted" style="font-size:.7rem;"><i class="bi bi-clock me-1"></i>{{ act.weekly_hours }}s/hafta</span>
+                        </div>
+                    </div>
+                    <!-- Durum -->
+                    <div class="flex-shrink-0">
+                        {% if act.is_active %}
+                        <span class="badge bg-success-subtle text-success" style="font-size:.65rem;">Aktif</span>
+                        {% else %}
+                        <span class="badge bg-secondary-subtle text-secondary" style="font-size:.65rem;">Pasif</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    {% else %}
+    <div class="card-body">
+        <div class="empty-state py-4">
+            <i class="bi bi-activity" style="font-size:2.5rem;opacity:.25;"></i>
+            <p class="mt-2 mb-0 fw-semibold text-muted" style="font-size:.9rem;">Kayıtlı aktivite bulunmuyor</p>
+            <p class="text-muted small">Kulüp ve aktiviteleriniz burada görünecek.</p>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const gradeData  = {{ dashboard.grade_details | tojson | safe }};
+const absRate    = {{ dashboard.absence_rate }};
+
+// ── Not bar chart ────────────────────────────────────────────
+(function() {
+    const ctx = document.getElementById('gradeChart').getContext('2d');
+    const colors = gradeData.map(g => g.weighted_average >= 70 ? '#10b981' : g.weighted_average >= 60 ? '#f59e0b' : '#ef4444');
+
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: gradeData.map(g => g.course_name),
+            datasets: [{
+                label: 'Not',
+                data: gradeData.map(g => g.weighted_average || 0),
+                backgroundColor: colors.map(c => c + 'bb'),
+                borderColor: colors,
+                borderWidth: 1.5,
+                borderRadius: 8,
+                borderSkipped: false,
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        afterLabel: ctx => {
+                            const d = gradeData[ctx.dataIndex];
+                            const proj = d.project_score != null ? ` | Proje: ${d.project_score}` : '';
+                            return `Vize: ${d.midterm_score || '-'} | Final: ${d.final_score || '-'}${proj}\nHarf: ${d.letter_grade || '-'} · ${d.is_passing ? '✓ Geçti' : '✗ Kaldı'}`;
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: { beginAtZero: true, max: 100, grid: { color: '#f1f5f9' },
+                     ticks: { font: { family: 'Montserrat', size: 11 } } },
+                x: { grid: { display: false },
+                     ticks: { font: { family: 'Montserrat', size: 11 }, maxRotation: 30 } }
+            }
+        }
+    });
+})();
+
+// ── Devamsızlık doughnut ─────────────────────────────────────
+(function() {
+    const ctx = document.getElementById('absenceChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Devam', 'Devamsız'],
+            datasets: [{
+                data: [100 - absRate, absRate],
+                backgroundColor: ['#10b981', absRate > 20 ? '#ef4444' : absRate > 10 ? '#f59e0b' : '#e2e8f0'],
+                borderWidth: 0,
+                hoverOffset: 4
+            }]
+        },
+        options: {
+            cutout: '74%',
+            responsive: false,
+            plugins: { legend: { display: false }, tooltip: { enabled: false } }
+        }
+    });
+})();
+
+// ── Radar chart ──────────────────────────────────────────────
+(function() {
+    const ctx = document.getElementById('radarChart').getContext('2d');
+    const scores = gradeData.map(g => g.weighted_average || 0);
+    const labels = gradeData.map(g => g.course_name.length > 10 ? g.course_name.substring(0,10)+'…' : g.course_name);
+
+    new Chart(ctx, {
+        type: 'radar',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Not',
+                data: scores,
+                backgroundColor: 'rgba(67,97,238,.15)',
+                borderColor: '#4361ee',
+                borderWidth: 2,
+                pointBackgroundColor: '#4361ee',
+                pointRadius: 3,
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: {
+                r: {
+                    beginAtZero: true, max: 100, min: 0,
+                    ticks: { stepSize: 25, font: { size: 9 } },
+                    pointLabels: { font: { family: 'Montserrat', size: 9 } },
+                    grid: { color: '#e2e8f0' }
+                }
+            }
+        }
+    });
+})();
+</script>
+{% endblock %}
